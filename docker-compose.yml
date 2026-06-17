@@ -4,6 +4,13 @@ services:
     build: ./gateway
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
+    environment:
+      - PORT=${GATEWAY_PORT}
+      - SERVICE_NAME=gateway
+      - ORDER_SERVICE=http://order-service:${ORDER_SERVICE_PORT}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
+      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
+      - OTEL_TRACE_SAMPLING_RATE=${OTEL_TRACE_SAMPLING_RATE}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${GATEWAY_PORT}/health"]
       interval: 30s
@@ -15,12 +22,21 @@ services:
         condition: service_healthy
       zipkin:
         condition: service_started
+    networks:
+      - tracing-network
       
   
   order-service:
     build: ./order-service
     ports:
       - "${ORDER_SERVICE_PORT}:${ORDER_SERVICE_PORT}"
+    environment:
+      - PORT=${ORDER_SERVICE_PORT}
+      - SERVICE_NAME=order-service
+      - INVENTORY_SERVICE_URL=http://inventory-service:${INVENTORY_SERVICE_PORT}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
+      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
+      - OTEL_TRACE_SAMPLING_RATE=${OTEL_TRACE_SAMPLING_RATE}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${ORDER_SERVICE_PORT}/health"]
       interval: 30s
@@ -30,11 +46,19 @@ services:
     depends_on:
       gateway:
         condition: service_healthy
+    networks:
+      - tracing-network
 
   inventory-service:
     build: ./inventory-service
     ports:
       - "${INVENTORY_SERVICE_PORT}:${INVENTORY_SERVICE_PORT}"
+    environment:
+      - PORT=${INVENTORY_SERVICE_PORT}
+      - SERVICE_NAME=inventory-service
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
+      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
+      - OTEL_TRACE_SAMPLING_RATE=${OTEL_TRACE_SAMPLING_RATE}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:${INVENTORY_SERVICE_PORT}/health"]
       interval: 30s
@@ -46,6 +70,8 @@ services:
         condition: service_started
       order-service:
         condition: service_started
+    networks:
+      - tracing-network
 
   jaeger:
     image: jaegertracing/all-in-one:1.53
@@ -53,14 +79,32 @@ services:
       - "16686:16686"
       - "4318:4318"
     environment:
-    - COLLECTOR_OTLP_ENABLED=true
+      - COLLECTOR_OTLP_ENABLED=true
+      - SAMPLING_STRATEGIES_FILE=/etc/jaeger/sampling_strategies.json
+    volumes:
+      - ./config/jaeger-sampling.json:/etc/jaeger/sampling_strategies.json
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:16686"]
       interval: 5s
       timeout: 3s
       retries: 5
+    networks:
+      - tracing-network
 
   zipkin:
     image: openzipkin/zipkin
     ports:
-      - "9411:9411"
+      - "9411:4318"
+    environment:
+      - QUERY_PORT=4318
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4318/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - tracing-network
+
+networks:
+  tracing-network:
+    driver: bridge
