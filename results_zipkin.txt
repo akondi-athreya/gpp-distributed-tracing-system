@@ -1,0 +1,9 @@
+Running 30s test @ http://localhost:3000/checkout
+  2 threads and 10 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    33.09ms   12.20ms 115.00ms   59.56%
+    Req/Sec   151.66     17.53   210.00     62.88%
+  9084 requests in 30.07s, 3.16MB read
+  Non-2xx or 3xx responses: 538
+Requests/sec:    302.12
+Transfer/sec:    107.60KB
