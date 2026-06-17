@@ -7,7 +7,7 @@ services:
     environment:
       - PORT=${GATEWAY_PORT}
       - SERVICE_NAME=gateway
-      - ORDER_SERVICE=http://order-service:${ORDER_SERVICE_PORT}
+      - ORDER_SERVICE_URL=http://order-service:${ORDER_SERVICE_PORT}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
       - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
       - OTEL_TRACE_SAMPLING_RATE=${OTEL_TRACE_SAMPLING_RATE}
