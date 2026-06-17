@@ -6,12 +6,12 @@ const { SemanticResourceAttributes } = require('@opentelemetry/semantic-conventi
 const { TraceIdRatioBasedSampler, ParentBasedSampler } = require('@opentelemetry/sdk-trace-base');
 
 if (process.env.OTEL_SDK_DISABLED === 'true') {
-    console.log('OpenTelemetry SDk is desabled');
+    console.log('OpenTelemetry SDK is disabled');
     module.exports = {};
     return;
 }
 
-const samplingRate = parseFloat(process.env.OTEL_TRACE_SAMPLONG_RATE || '1.0');
+const samplingRate = parseFloat(process.env.OTEL_TRACE_SAMPLING_RATE || '1.0');
 
 const sampler = new ParentBasedSampler({
     root: new TraceIdRatioBasedSampler(samplingRate),
@@ -35,7 +35,7 @@ console.log(`OpenTelemetry tracing started for service: ${process.env.SERVICE_NA
 
 process.on('SIGTERM', () => {
     sdk.shutdown()
-        .then(() => console.log('Tracing SDK shut down successfullt'))
+        .then(() => console.log('Tracing SDK shut down successfully'))
         .catch((error) => console.error("Error shutting down tracing SDK", error))
         .finally(() => process.exit(0));
 });
